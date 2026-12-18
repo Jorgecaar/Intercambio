@@ -320,9 +320,6 @@
           <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">
             Hola, <span id="p-from-name"></span>
           </h1>
-          <p class="text-sm text-gray-600">
-            Este enlace es personal. Asegúrate de que nadie esté viendo tu pantalla.
-          </p>
         </div>
 
         <!-- Tarjeta interactiva (cerrada vs revelada) -->
@@ -380,13 +377,6 @@
             <span class="text-gray-500 font-medium block text-xs uppercase tracking-wide">Notas / Reglas</span>
             <p id="p-notes" class="text-gray-700 leading-relaxed whitespace-pre-line"></p>
           </div>
-        </div>
-
-        <!-- Enlace discreto para crear otro intercambio -->
-        <div class="text-center pt-2">
-          <a id="new-exchange-link" href="./" class="text-xs font-medium text-gray-500 hover:text-rose-800 underline underline-offset-4 transition">
-            ¿Quieres organizar tu propio intercambio?
-          </a>
         </div>
       </div>
     </section>
@@ -1007,7 +997,6 @@
     function initParticipant(rawParam) {
       document.getElementById('participant-view').classList.remove('hidden');
       const baseUrl = getBaseUrl();
-      document.getElementById('new-exchange-link').href = baseUrl;
       document.getElementById('error-home-link').href = baseUrl;
 
       let data = null;
