@@ -136,6 +136,12 @@
             </div>
 
             <div class="sm:col-span-2">
+              <label for="event-org-phone" class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">Tu WhatsApp, para que te avisen (opcional)</label>
+              <input id="event-org-phone" type="tel" placeholder="Ej. +52449..." class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-600/30 focus:border-rose-700 transition" />
+              <p class="text-[11px] text-gray-500 mt-1">Si lo llenas antes de sortear, cada persona verá un botón para avisarte que ya vio su resultado, sin decir a quién le tocó.</p>
+            </div>
+
+            <div class="sm:col-span-2">
               <label for="event-notes" class="block text-xs font-semibold text-gray-700 uppercase tracking-wide mb-1.5">Notas o reglas (opcional)</label>
               <textarea id="event-notes" rows="2" placeholder="Ej. Regalo envuelto, nada de tarjetas de regalo, enviar foto al grupo cuando lo reciban..." class="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-rose-600/30 focus:border-rose-700 transition resize-none"></textarea>
             </div>
@@ -272,6 +278,9 @@
           </p>
         </div>
 
+        <!-- Resumen de seguimiento -->
+        <p id="progress-summary" class="text-xs sm:text-sm font-medium text-gray-600 px-1"></p>
+
         <!-- Lista de tarjetas por participante -->
         <div id="results-list" class="space-y-3"></div>
 
@@ -289,6 +298,18 @@
           <button type="button" id="btn-edit-setup" class="flex-1 bg-gray-900 hover:bg-gray-800 text-white font-semibold text-sm py-3 rounded-xl transition">
             Volver a editar datos
           </button>
+        </div>
+      </div>
+
+      <!-- Respaldo y reinicio -->
+      <div class="bg-white rounded-2xl border border-stone-200/80 shadow-sm p-4 sm:p-5 space-y-3">
+        <p class="text-xs text-gray-500">
+          Tus datos se guardan solo en este navegador. Para verlos en otro dispositivo, copia el código de respaldo y pégalo allá. Guárdalo en privado: incluye todo el sorteo.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button type="button" id="btn-backup-copy" class="flex-1 bg-stone-100 hover:bg-stone-200 active:scale-[0.98] text-gray-800 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition">Copiar código de respaldo</button>
+          <button type="button" id="btn-backup-restore" class="flex-1 bg-stone-100 hover:bg-stone-200 active:scale-[0.98] text-gray-800 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition">Restaurar desde código</button>
+          <button type="button" id="btn-new-exchange" class="flex-1 bg-white hover:bg-rose-50 border border-rose-200 text-rose-800 font-semibold text-xs sm:text-sm py-2.5 px-3 rounded-xl transition">Nuevo intercambio</button>
         </div>
       </div>
     </section>
@@ -351,6 +372,10 @@
             <div class="py-4 px-5 rounded-2xl bg-emerald-50 border border-emerald-200/80">
               <p id="p-to-name" class="text-3xl sm:text-4xl font-extrabold text-emerald-950 break-words"></p>
             </div>
+            <a id="btn-confirm-wa" href="#" target="_blank" rel="noopener noreferrer" class="hidden w-full items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-sm py-3 px-5 rounded-2xl transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              Avisar al organizador que ya lo vi
+            </a>
             <button type="button" id="btn-hide" class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-500 hover:text-gray-800 px-3 py-1.5 rounded-lg hover:bg-stone-100 transition">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
@@ -410,7 +435,12 @@
       return String(raw || '').replace(/\D/g, '');
     }
 
+    // Si la página se abre fuera de http(s) (vista previa, about:srcdoc, file://),
+    // los enlaces usan la dirección publicada para que WhatsApp los reconozca como link.
+    const DEFAULT_BASE_URL = 'https://jorgecaar.github.io/Intercambio/';
+
     function getBaseUrl() {
+      if (!/^https?:$/.test(window.location.protocol)) return DEFAULT_BASE_URL;
       return window.location.href.split('?')[0].split('#')[0];
     }
 
@@ -583,12 +613,123 @@
     let currentAssignments = [];
     let nextId = 1;
     let nextExclusionId = 1;
+    let status = {}; // seguimiento manual: { [idQuienRegala]: { sent: bool, seen: bool } }
+
+    // =========================================================================
+    // GUARDADO EN EL NAVEGADOR (localStorage) + SEGUIMIENTO DE ENVÍOS
+    // =========================================================================
+    const STORE_KEY = 'intercambio-secreto:v1';
+    let restoring = false;
+
+    function saveState() {
+      if (restoring) return;
+      try {
+        const data = {
+          v: 1,
+          evento: {
+            nombre: document.getElementById('event-name').value,
+            presupuesto: document.getElementById('event-budget').value,
+            fecha: document.getElementById('event-date').value,
+            notas: document.getElementById('event-notes').value,
+            organizador: document.getElementById('event-org-phone').value
+          },
+          participants,
+          exclusions,
+          nextId,
+          nextExclusionId,
+          assignments: currentAssignments.map((a) => ({ g: a.giver.id, r: a.receiver.id })),
+          status,
+          view: document.getElementById('results-panel').classList.contains('hidden') ? 'setup' : 'results'
+        };
+        localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // Sin almacenamiento disponible: la página sigue funcionando, solo que sin guardar.
+      }
+    }
+
+    function restoreState() {
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(STORE_KEY));
+      } catch (e) {
+        saved = null;
+      }
+      if (!saved || saved.v !== 1 || !Array.isArray(saved.participants)) return;
+
+      restoring = true;
+      try {
+        const ev = saved.evento || {};
+        document.getElementById('event-name').value = ev.nombre || '';
+        document.getElementById('event-budget').value = ev.presupuesto || '';
+        document.getElementById('event-date').value = ev.fecha || '';
+        document.getElementById('event-notes').value = ev.notas || '';
+        document.getElementById('event-org-phone').value = ev.organizador || '';
+
+        participants = saved.participants
+          .filter((p) => p && Number.isFinite(p.id) && typeof p.name === 'string')
+          .map((p) => ({ id: p.id, name: p.name, phone: String(p.phone || '') }));
+
+        exclusions = (Array.isArray(saved.exclusions) ? saved.exclusions : []).filter(
+          (r) => r && Number.isFinite(r.id) && getParticipantById(r.fromId) && getParticipantById(r.toId)
+        );
+
+        const maxId = participants.reduce((m, p) => Math.max(m, p.id), 0);
+        nextId = Math.max(Number(saved.nextId) || 1, maxId + 1);
+        const maxExId = exclusions.reduce((m, r) => Math.max(m, r.id), 0);
+        nextExclusionId = Math.max(Number(saved.nextExclusionId) || 1, maxExId + 1);
+
+        const restored = (Array.isArray(saved.assignments) ? saved.assignments : []).map((a) => ({
+          giver: getParticipantById(a.g),
+          receiver: getParticipantById(a.r)
+        }));
+        const valid =
+          restored.length > 0 &&
+          restored.length === participants.length &&
+          restored.every((a) => a.giver && a.receiver);
+
+        currentAssignments = valid ? restored : [];
+        status = valid && saved.status && typeof saved.status === 'object' ? saved.status : {};
+
+        renderParticipants();
+
+        if (valid && saved.view === 'results') {
+          renderResults(getEventData());
+          document.getElementById('setup-panel').classList.add('hidden');
+          document.getElementById('results-panel').classList.remove('hidden');
+        }
+      } finally {
+        restoring = false;
+      }
+      saveState();
+      if (participants.length > 0) showToast('Intercambio guardado restaurado');
+    }
+
+    function anyStatusMarked() {
+      return Object.values(status).some((s) => s && (s.sent || s.seen));
+    }
+
+    function confirmNewDraw() {
+      if (!anyStatusMarked()) return true;
+      return window.confirm(
+        'Ya marcaste enlaces como enviados o abiertos. Si haces un nuevo sorteo, esos enlaces mostrarán un resultado distinto al nuevo. ¿Continuar?'
+      );
+    }
+
+    function updateProgress() {
+      const el = document.getElementById('progress-summary');
+      if (!el) return;
+      const total = currentAssignments.length;
+      const count = (key) =>
+        currentAssignments.filter((a) => status[a.giver.id] && status[a.giver.id][key]).length;
+      el.textContent = `Enviados: ${count('sent')} de ${total} · Ya abrieron: ${count('seen')} de ${total}`;
+    }
 
     function getParticipantById(id) {
       return participants.find((p) => p.id === id);
     }
 
     function renderExclusionsUI() {
+      saveState();
       const disabledMsg = document.getElementById('exclusions-disabled-msg');
       const controls = document.getElementById('exclusions-controls');
       const fromSelect = document.getElementById('excl-from');
@@ -743,7 +884,8 @@
           evento: eventData.evento,
           presupuesto: eventData.presupuesto,
           fecha: eventData.fecha,
-          notas: eventData.notas
+          notas: eventData.notas,
+          org: sanitizePhone(eventData.organizador)
         };
         const token = encodePayload(payload);
         const link = `${baseUrl}?r=${encodeURIComponent(token)}`;
@@ -829,11 +971,38 @@
         actions.appendChild(copyBtn);
         actions.appendChild(waBtn);
 
+        // Seguimiento manual: enviado / ya lo abrió
+        const trackRow = document.createElement('div');
+        trackRow.className = 'flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs sm:text-sm text-gray-700';
+        const makeCheck = (key, labelText) => {
+          const label = document.createElement('label');
+          label.className = 'inline-flex items-center gap-2 cursor-pointer select-none';
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.className = 'w-4 h-4 rounded border-stone-300 text-rose-700 focus:ring-rose-600/40';
+          input.checked = !!(status[giver.id] && status[giver.id][key]);
+          input.addEventListener('change', () => {
+            status[giver.id] = status[giver.id] || { sent: false, seen: false };
+            status[giver.id][key] = input.checked;
+            updateProgress();
+            saveState();
+          });
+          const span = document.createElement('span');
+          span.textContent = labelText;
+          label.appendChild(input);
+          label.appendChild(span);
+          return label;
+        };
+        trackRow.appendChild(makeCheck('sent', 'Enviado'));
+        trackRow.appendChild(makeCheck('seen', 'Ya lo abrió'));
+
         card.appendChild(topRow);
         card.appendChild(peekBox);
         card.appendChild(actions);
+        card.appendChild(trackRow);
         container.appendChild(card);
       });
+      updateProgress();
     }
 
     function escapeHtml(str) {
@@ -949,7 +1118,8 @@
           evento: name || 'Intercambio Secreto',
           presupuesto: document.getElementById('event-budget').value.trim(),
           fecha: document.getElementById('event-date').value.trim(),
-          notas: document.getElementById('event-notes').value.trim()
+          notas: document.getElementById('event-notes').value.trim(),
+          organizador: document.getElementById('event-org-phone').value.trim()
         };
       }
 
@@ -959,27 +1129,33 @@
           showToast('Agrega al menos 2 participantes');
           return;
         }
+        if (!confirmNewDraw()) return;
         const assignments = generateAssignments(participants, exclusions);
         if (!assignments) {
           showToast('No hay una combinación válida con tantas exclusiones. Quita alguna regla e intenta de nuevo.');
           return;
         }
         currentAssignments = assignments;
+        status = {};
         renderResults(getEventData());
         document.getElementById('setup-panel').classList.add('hidden');
         document.getElementById('results-panel').classList.remove('hidden');
+        saveState();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
 
       // Volver a sortear
       document.getElementById('btn-reshuffle').addEventListener('click', () => {
+        if (!confirmNewDraw()) return;
         const assignments = generateAssignments(participants, exclusions);
         if (!assignments) {
           showToast('No hay una combinación válida con las exclusiones actuales.');
           return;
         }
         currentAssignments = assignments;
+        status = {};
         renderResults(getEventData());
+        saveState();
         showToast('¡Nuevo sorteo generado!');
       });
 
@@ -987,8 +1163,74 @@
       document.getElementById('btn-edit-setup').addEventListener('click', () => {
         document.getElementById('results-panel').classList.add('hidden');
         document.getElementById('setup-panel').classList.remove('hidden');
+        saveState();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
+
+      // Guardar los datos del evento al escribir y recuperar lo guardado al abrir
+      ['event-name', 'event-budget', 'event-date', 'event-notes', 'event-org-phone'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', saveState);
+      });
+      // Respaldo para usar los datos en otro dispositivo o navegador
+      document.getElementById('btn-backup-copy').addEventListener('click', () => {
+        saveState();
+        let raw = null;
+        try {
+          raw = localStorage.getItem(STORE_KEY);
+        } catch (e) {
+          raw = null;
+        }
+        if (!raw) {
+          showToast('Todavía no hay nada que respaldar');
+          return;
+        }
+        copyText(encodePayload(JSON.parse(raw)), 'Código de respaldo copiado');
+      });
+
+      document.getElementById('btn-backup-restore').addEventListener('click', () => {
+        const code = window.prompt('Pega aquí tu código de respaldo:');
+        if (!code) return;
+        let data = null;
+        try {
+          data = decodePayload(code.trim());
+        } catch (e) {
+          data = null;
+        }
+        if (!data || data.v !== 1 || !Array.isArray(data.participants)) {
+          showToast('Código de respaldo inválido');
+          return;
+        }
+        if (participants.length > 0 && !window.confirm('Esto reemplazará los datos que tienes ahora en este navegador. ¿Continuar?')) return;
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(data));
+        } catch (e) {
+          showToast('No se pudo guardar en este navegador');
+          return;
+        }
+        window.location.reload();
+      });
+
+      // Empezar un intercambio nuevo desde cero
+      document.getElementById('btn-new-exchange').addEventListener('click', () => {
+        if (!window.confirm('Se borrarán participantes, exclusiones, sorteo y seguimiento de este navegador. ¿Empezar un intercambio nuevo?')) return;
+        participants = [];
+        exclusions = [];
+        currentAssignments = [];
+        status = {};
+        nextId = 1;
+        nextExclusionId = 1;
+        ['event-name', 'event-budget', 'event-date', 'event-notes', 'event-org-phone', 'part-name', 'part-phone', 'bulk-textarea'].forEach((id) => {
+          document.getElementById(id).value = '';
+        });
+        document.getElementById('results-list').innerHTML = '';
+        document.getElementById('results-panel').classList.add('hidden');
+        document.getElementById('setup-panel').classList.remove('hidden');
+        renderParticipants();
+        showToast('Listo para un intercambio nuevo');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      restoreState();
     }
 
     // =========================================================================
@@ -1038,6 +1280,15 @@
 
       const cardClosed = document.getElementById('card-closed');
       const cardOpen = document.getElementById('card-open');
+      const confirmBtn = document.getElementById('btn-confirm-wa');
+      const orgPhone = sanitizePhone(data.org);
+      if (orgPhone) {
+        const msg = `¡Hola! Ya vi mi amigo secreto de ${data.evento || 'Intercambio Secreto'} 🎁 (soy ${data.de})`;
+        confirmBtn.href = `https://wa.me/${orgPhone}?text=${encodeURIComponent(msg)}`;
+        confirmBtn.classList.remove('hidden');
+        confirmBtn.classList.add('flex');
+      }
+
       let confettiPlayed = false;
 
       document.getElementById('btn-reveal').addEventListener('click', () => {
