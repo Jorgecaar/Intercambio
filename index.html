@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Intercambio Secreto</title>
+  <title>Intercambio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -91,7 +91,7 @@
           </svg>
         </div>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900">
-          Intercambio Secreto
+          Intercambio
         </h1>
         <p class="text-sm sm:text-base text-gray-600 max-w-md mx-auto">
           Organiza tu amigo secreto a distancia y envía enlaces privados por WhatsApp sin que nadie vea el resto del sorteo.
@@ -1115,7 +1115,7 @@
       function getEventData() {
         const name = document.getElementById('event-name').value.trim();
         return {
-          evento: name || 'Intercambio Secreto',
+          evento: name || 'Intercambio',
           presupuesto: document.getElementById('event-budget').value.trim(),
           fecha: document.getElementById('event-date').value.trim(),
           notas: document.getElementById('event-notes').value.trim(),
@@ -1253,7 +1253,7 @@
       }
 
       document.getElementById('participant-card-wrap').classList.remove('hidden');
-      document.getElementById('p-event-name').textContent = data.evento || 'Intercambio Secreto';
+      document.getElementById('p-event-name').textContent = data.evento || 'Intercambio';
       document.getElementById('p-from-name').textContent = data.de;
       document.getElementById('p-to-name').textContent = data.para;
 
@@ -1283,7 +1283,7 @@
       const confirmBtn = document.getElementById('btn-confirm-wa');
       const orgPhone = sanitizePhone(data.org);
       if (orgPhone) {
-        const msg = `¡Hola! Ya vi mi amigo secreto de ${data.evento || 'Intercambio Secreto'} 🎁 (soy ${data.de})`;
+        const msg = `Listo! Ya abri el enlace de ${data.evento || 'Intercambio'} (Soy ${data.de})`;
         confirmBtn.href = `https://wa.me/${orgPhone}?text=${encodeURIComponent(msg)}`;
         confirmBtn.classList.remove('hidden');
         confirmBtn.classList.add('flex');
